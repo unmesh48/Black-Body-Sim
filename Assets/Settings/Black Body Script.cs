@@ -4,31 +4,53 @@ using UnityEngine.UI;
 public class BlackBody : MonoBehaviour
 {
     public Slider tempSlider;
-    private Renderer rend;
+
+    public float baseIntensity = 3f;
+    public float flickerAmount = 0.3f;
+    public float flickerSpeed = 15f;
+
+    public float rotationSpeed = 3f;
+
+    private Material mat;
+    private Vector3 axis;
 
     void Start()
     {
-        rend = GetComponent<Renderer>();
+        mat = GetComponent<Renderer>().material;
+        mat.EnableKeyword("_EMISSION");
+
+        axis = new Vector3(0.2f, 1f, 0.1f).normalized;
     }
 
     void Update()
     {
         float T = tempSlider.value;
+
         Color color = TemperatureToColor(T);
 
-        rend.material.SetColor("_EmissionColor", color * 5f);
+        float noise = Mathf.PerlinNoise(Time.time * flickerSpeed, 0f);
+        float flicker = (noise - 0.5f) * flickerAmount;
+
+        float normalizedTemp = Mathf.InverseLerp(1000f, 10000f, T);
+        float intensity = Mathf.Lerp(baseIntensity, 1.5f, normalizedTemp) + flicker;
+        intensity = Mathf.Clamp(intensity, 0f, 4f);
+
+        mat.color = color;
+        mat.SetColor("_EmissionColor", color * intensity);
+
+        transform.Rotate(axis * rotationSpeed * Time.deltaTime, Space.World);
     }
 
     Color TemperatureToColor(float temp)
     {
-        temp /= 100;
+        temp /= 100f;
 
         float r, g, b;
 
         if (temp <= 66)
         {
             r = 255;
-            g = 99.47f * Mathf.Log(temp) - 161.12f;
+            g = temp <= 0 ? 0 : 99.47f * Mathf.Log(temp) - 161.12f;
 
             if (temp <= 19)
                 b = 0;
@@ -37,15 +59,17 @@ public class BlackBody : MonoBehaviour
         }
         else
         {
-            r = 329.69f * Mathf.Pow(temp - 60, -0.133f);
-            g = 288.12f * Mathf.Pow(temp - 60, -0.075f);
-            b = 255;
+            float t = Mathf.Clamp01((temp - 66f) / 100f);
+
+            r = Mathf.Lerp(255f, 120f, t) * 0.7f;
+            g = Mathf.Lerp(255f, 180f, t) * 0.8f;
+            b = 255f;
         }
 
         return new Color(
-            Mathf.Clamp01(r / 255),
-            Mathf.Clamp01(g / 255),
-            Mathf.Clamp01(b / 255)
+            Mathf.Clamp01(r / 255f),
+            Mathf.Clamp01(g / 255f),
+            Mathf.Clamp01(b / 255f)
         );
     }
 }
