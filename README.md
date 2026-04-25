@@ -37,7 +37,7 @@ Running the Project-
 
 Clone the repository:
 
-git clone https://github.com/your-username/your-repo-name.git
+git clone https://(https://github.com/unmesh48/Black-Body-Sim.git)
 Open the project using Unity Hub
 Load the main scene
 Run the simulation
